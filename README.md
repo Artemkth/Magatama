@@ -1,0 +1,2 @@
+# Magatama
+CUDA FDM playground
