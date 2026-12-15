@@ -1,0 +1,19 @@
+Magatama — NVIDIA CUDA Linking Exception
+
+Additional permission under GNU General Public License version 3, Section 7.
+
+The copyright holders of Magatama who have adopted this exception grant additional
+permission to combine Magatama, or covered works derived from it, with
+NVIDIA CUDA Toolkit libraries and NVIDIA CUDA driver libraries, including modified versions thereof,
+through static linking, dynamic linking, runtime loading, runtime compilation or device-code linking,
+and to distribute the resulting combined work.
+
+The NVIDIA components remain subject to their respective license agreements. This exception does not
+require the disclosure of the proprietary source code of those NVIDIA components.
+
+All other applicable obligations under the GNU General Public License remain in effect.
+
+This exception does not grant any rights to NVIDIA software beyond those granted by its respective
+license agreements, nor does it override the licensing terms of third-party code.
+
+You may extend this exception to your modifications of Magatama, but you are not obligated to do so.
