@@ -1,6 +1,10 @@
+compile_commands.json
+scratch/
+build*/
 *.i
 *.ii
 *.gpu
 *.ptx
 *.cubin
 *.fatbin
+.clangd
