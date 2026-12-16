@@ -7,6 +7,7 @@ find_package(CUDAToolkit 12.2 REQUIRED)
 
 #common software stack
 find_package(CLI11 REQUIRED)
+find_package(spdlog REQUIRED)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,6 +15,12 @@ set(CMAKE_CUDA_STANDARD 20)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+add_subdirectory(engine)
+include(CTest)
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()
 
 #options to enable benchmarks and profiling
 option(MAGATAMA_BUILD_BENCHMARKS
