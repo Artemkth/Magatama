@@ -113,3 +113,4 @@ namespace magatama::core
       { return std::span{spec.grid_dims.data(), effective_rank}; }
   };
 }
+
