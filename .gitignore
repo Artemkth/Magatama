@@ -8,3 +8,4 @@ build*/
 *.cubin
 *.fatbin
 .clangd
+.cache
