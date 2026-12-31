@@ -1,50 +1,103 @@
 #pragma once
 
 #include "engine_config.h"
+#include "magatama_export.h"
 #include <array>
 #include <algorithm>
-#include <ranges>
 #include <numeric>
-#include <span>
+#include <functional>
+#include <ranges>
 
 namespace magatama::core
 {
-  struct GridSpec {
+  //internal raw type to template off of
+  struct MAGATAMA_EXPORT GridSpec {
+    using grid_index_type = index_type;
+
+    //storing grid dimensions in a 0 terminated array
+    std::array<grid_index_type, max_dim> grid_dims {};
+    std::array<bool, max_dim> grid_periodic {};
+
+    [[nodiscard]] constexpr bool empty() const noexcept
+    { return grid_dims[0] == 0; }
+
+    constexpr auto rank() const noexcept
+    {
+      const auto zero_el_it { std::ranges::find(grid_dims, 0) };
+      return static_cast<rank_type>(zero_el_it - grid_dims.cbegin());
+    }
+
+    constexpr void clear()
+    { *this = {}; }
+
+    constexpr std::size_t nodesCount() const noexcept
+    {
+      if(empty())
+        return 0;
+
+      return std::accumulate(
+          grid_dims.cbegin(),
+          std::ranges::next(grid_dims.cbegin(), rank()),
+          std::size_t{1}, std::multiplies<>{} );
+    }
+  };
+
+  class MAGATAMA_EXPORT SmartGridSpec {
+    private:
+      //storage for canonized grid specification
+      GridSpec spec;
+      std::array<rank_type, max_dim> axes_map {};
+
     public:
       using grid_index_type = index_type;
 
-    private:
-      //internal storage, first 0 member marks the extent
-      //if first member is 0, no grid is set
-      std::array<grid_index_type, max_dim> canonical_size{};
-      std::array<bool, max_dim> periodic{};
-      std::array<grid_index_type, max_dim> index_map {};
-
-      //get the effective dims end iterator
-      constexpr auto cend() const
-      { return std::ranges::find(canonical_size, 0); }
-
-    public:
-      constexpr void clear() noexcept
-      { canonical_size.fill(0u); }
-      constexpr bool empty() const noexcept
-      { return canonical_size[0] == 0; }
-      constexpr auto rank() const noexcept -> decltype(max_dim)
-      { return cend() - canonical_size.cbegin(); }
-      constexpr auto canonicalGridDims() const noexcept
-      { return std::span{ canonical_size.data(), rank() }; }
-
-      //c-tor
+      //smart canonizing c-tor
       template<std::size_t N>
-        requires(N > 0 && N <= max_dim) //for when size_t becomes signed :p
-        constexpr explicit GridSpec(
-            const std::array<grid_index_type, N>& dims, 
-            const std::array<bool, N>& per = {} ) //false by default
+        requires( N > 0 && N <= max_dim )
+        constexpr explicit SmartGridSpec( const index_type (&grid_size)[N], std::array<bool, N> periodic = {} )
         {
-          std::iota(index_map.begin(), index_map.end(), 0);
-          //sort to determine canonical order
-          std::ranges::sort(index_map, {},
-              [&](auto i) { return std::tuple{dims[i], not periodic[i], i}; });
+          //first check the grid_size dimensions
+          std::accumulate(
+              grid_size, grid_size+N, std::size_t{1},
+              [](std::size_t acc, index_type dim)
+              {
+                if (dim <= 0)
+                  throw std::invalid_argument("Grid dimensions must all be positive!");
+
+                if (acc > std::numeric_limits<std::size_t>::max() / dim)
+                  throw std::overflow_error("Grid node count exceeds size_t");
+
+                return acc*dim;
+              });
+
+          //next sort out the canonical mapping
+          std::iota(axes_map.begin(), axes_map.end(), 0);
+          std::ranges::sort( 
+              axes_map.begin(), axes_map.begin() + N, std::ranges::greater{},
+              [&](const rank_type axis_id)
+              {
+                return std::make_tuple(
+                      !(grid_size[axis_id] == 1 && periodic[axis_id]), //classify the non-periodic 1-thick dimensions out
+                      grid_size[axis_id],                                 //and then sort descending order by the dimension size
+                      -axis_id);
+              });
+          //expected end result: sorted so that real dimensions are at a front in descending order
+          //dimensions with same size are kept in original order (stable sort not yet constexpr in c++20)
+          const auto effective_rank {
+            std::ranges::count_if(axes_map.cbegin(), axes_map.cbegin()+N,
+              [&](const auto axis_id){ return grid_size[axis_id] != 1 || periodic[axis_id]; }) };
+          if (effective_rank == 0)
+            throw std::invalid_argument("The grid sizes provided have effective rank 0, unsupported!");
+
+          //set the grid
+          for(rank_type i = 0; i < effective_rank; i++)
+          {
+            const auto axis { axes_map[i] };
+
+            //spec is already clear because this is c-tor
+            spec.grid_dims[i] = grid_size[axis];
+            spec.grid_periodic[i] = periodic[axis];
+          }
         }
   };
 }

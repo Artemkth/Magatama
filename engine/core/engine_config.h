@@ -15,5 +15,7 @@ namespace magatama::core
   using def_scalar_type = float;
   static_assert(sizeof(float) == 4);
 
-  constexpr auto max_dim { 3u };
+  using rank_type = unsigned int;
+  static_assert(cuda::std::is_unsigned_v<rank_type>);
+  constexpr rank_type max_dim { 3u };
 }
