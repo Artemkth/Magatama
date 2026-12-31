@@ -6,7 +6,9 @@
 #include <algorithm>
 #include <numeric>
 #include <functional>
-#include <ranges>
+#include <limits>
+#include <stdexcept>
+#include <tuple>
 
 namespace magatama::core
 {
@@ -47,9 +49,14 @@ namespace magatama::core
       //storage for canonized grid specification
       GridSpec spec;
       std::array<rank_type, max_dim> axes_map {};
+      rank_type effective_rank {};
 
     public:
       using grid_index_type = index_type;
+
+      constexpr const GridSpec& canonicalSpec() const noexcept { return spec; }
+      constexpr const auto& axesMap() const noexcept { return axes_map; }
+      constexpr rank_type rank() const noexcept { return effective_rank; }
 
       //smart canonizing c-tor
       template<std::size_t N>
@@ -72,20 +79,21 @@ namespace magatama::core
 
           //next sort out the canonical mapping
           std::iota(axes_map.begin(), axes_map.end(), 0);
-          std::ranges::sort( 
+          static_assert(max_dim <= std::numeric_limits<int>::max());
+          std::ranges::sort(
               axes_map.begin(), axes_map.begin() + N, std::ranges::greater{},
               [&](const rank_type axis_id)
               {
                 return std::make_tuple(
-                      !(grid_size[axis_id] == 1 && periodic[axis_id]), //classify the non-periodic 1-thick dimensions out
+                      grid_size[axis_id] != 1 || periodic[axis_id], //classify the non-periodic 1-thick dimensions out
                       grid_size[axis_id],                                 //and then sort descending order by the dimension size
-                      -axis_id);
+                      -static_cast<int>(axis_id));
               });
           //expected end result: sorted so that real dimensions are at a front in descending order
           //dimensions with same size are kept in original order (stable sort not yet constexpr in c++20)
-          const auto effective_rank {
-            std::ranges::count_if(axes_map.cbegin(), axes_map.cbegin()+N,
-              [&](const auto axis_id){ return grid_size[axis_id] != 1 || periodic[axis_id]; }) };
+          effective_rank = std::ranges::count_if(
+              axes_map.cbegin(), axes_map.cbegin()+N,
+              [&](const auto axis_id){ return grid_size[axis_id] != 1 || periodic[axis_id]; });
           if (effective_rank == 0)
             throw std::invalid_argument("The grid sizes provided have effective rank 0, unsupported!");
 
