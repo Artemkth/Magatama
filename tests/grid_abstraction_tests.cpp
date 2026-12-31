@@ -1,5 +1,6 @@
 #include "core/grid.h"
 
+#include <algorithm>
 #include <array>
 #include <iostream>
 #include <limits>
@@ -17,12 +18,14 @@ namespace
   static_assert(full.rank() == 3 && full.nodesCount() == 200);
 
   constexpr SmartGridSpec line({256, 1});
+  static_assert(std::ranges::equal(line.canonicalGridSize(), std::array{256}));
   static_assert(line.rank() == 1 && line.canonicalSpec().rank() == 1);
   static_assert(line.canonicalSpec().nodesCount() == 256);
   static_assert(line.canonicalSpec().grid_periodic == std::array{false, false, false});
 
   // Keep the periodic singleton and drop the other one.
   constexpr SmartGridSpec plane({1, 1, 8}, std::array{false, true, false});
+  static_assert(std::ranges::equal(plane.canonicalGridSize(), std::array{8, 1}));
   static_assert(plane.rank() == 2);
   static_assert(plane.axesMap() == std::array{2u, 1u, 0u});
   static_assert(plane.canonicalSpec().grid_dims == std::array<index_type, 3>{8, 1, 0});
@@ -30,6 +33,7 @@ namespace
 
   // Equal extents retain their original order, including their boundary flags.
   constexpr SmartGridSpec volume({8, 16, 8}, {true, false, false});
+  static_assert(std::ranges::equal(volume.canonicalGridSize(), std::array{16, 8, 8}));
   static_assert(volume.rank() == 3);
   static_assert(volume.axesMap() == std::array{1u, 0u, 2u});
   static_assert(volume.canonicalSpec().grid_dims == std::array<index_type, 3>{16, 8, 8});

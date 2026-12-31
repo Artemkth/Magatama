@@ -9,6 +9,7 @@
 #include <limits>
 #include <stdexcept>
 #include <tuple>
+#include <span>
 
 namespace magatama::core
 {
@@ -107,5 +108,8 @@ namespace magatama::core
             spec.grid_periodic[i] = periodic[axis];
           }
         }
+
+      constexpr auto canonicalGridSize() const noexcept
+      { return std::span{spec.grid_dims.data(), effective_rank}; }
   };
 }
