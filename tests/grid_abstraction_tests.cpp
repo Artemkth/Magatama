@@ -59,6 +59,7 @@ int main()
   return rejects<std::invalid_argument>({0}, "zero extent")
       && rejects<std::invalid_argument>({8, -1}, "negative extent")
       && rejects<std::invalid_argument>({1, 1, 1}, "effective rank zero")
+      //TODO: implement check that index_type is not some small type which can actually fit after being cubed lol
       && rejects<std::overflow_error>({limit, limit, limit}, "node count overflow")
       ? 0 : 1;
 }
