@@ -4,6 +4,7 @@ add_library(magatama
   engine.h
   core/engine_config.h
   core/grid.h
+  core/fd_derivative.h
 )
 
 generate_export_header(magatama)
